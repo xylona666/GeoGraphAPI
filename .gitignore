@@ -1,0 +1,7 @@
+bin/
+obj/
+publish/
+*.zip
+.DS_Store
+.vs/
+*.user

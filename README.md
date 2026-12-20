@@ -1,58 +1,43 @@
-# 🌍GeoGraphAPI
-A cloud-native REST API built with C# (.NET) and Azure App Service that computes the shortest path between countries using the BFS algorithm.
-## Demo
+# 🌍 GeoGraphAPI
 
-curl https://geograph-c9bpd6ewhbf5b6d5.canadacentral-01.azurewebsites.net/{code}
-Input: 3-letter uppercase country code (ISO-like format)
+[![ci](https://github.com/xylona666/GeoGraphAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/xylona666/GeoGraphAPI/actions/workflows/ci.yml)
 
-Output: Shortest path from source to destination in JSON
+A REST API in **C# / ASP.NET Core**, deployed on **Azure App Service**, that finds the shortest land route from the USA to any country in North and Central America, crossing one border at a time (breadth-first search over a border graph).
 
-# Structure 
+## Try it
+```bash
+curl https://geograph-c9bpd6ewhbf5b6d5.canadacentral-01.azurewebsites.net/PAN
+```
+```json
+{ "destination": "PAN", "route": ["USA", "MEX", "GTM", "HND", "NIC", "CRI", "PAN"] }
+```
 
-- Client
-   
-- Controller Layer (API Routing)
-  Handles HTTP routing, request validation, and response formatting.
-   
-- Business Logic Layer (Service)
-  Contains business logic (BFS shortest path algorithm).
-   
-- Domain Layer (Graph) / Infrastructure Layer (future DB integration)
-  Represents the graph structure of country borders (in-memory adjacency list) because the data provided is few and fixed.
-  i leave some space for extension , If countries/borders are maintained dynamically in the future, I will put the graph data into Azure SQL/Cosmos DB and cache it (Redis).  
-  **trade off**
-  small fixed data → in-memory；
-  dynamic data → DB + cache
-   
-- Test
-  **Unit tests**
-  
-  BFS shortest path correctness
-  Input validation
-  Edge cases (same source/destination, invalid codes)
-  
-  **Integration tests**
-  
-  Check if the JSON complies with the contract
-  
-- ☁️ Cloud Deployment
+| Request | Response |
+|---|---|
+| `GET /{code}` or `GET /countries/{code}` | `200` with the route |
+| code is not 3 letters | `400 { "code": "INVALID_CODE", "message": … }` |
+| unknown or unreachable country | `404 { "code": "NOT_FOUND", "message": … }` |
 
-Deployed to Azure App Service
+## Design
+```
+HTTP ─► CountriesController ─► IRouteService (BFS) ─► IGraph (border adjacency list)
+        validation, status codes   shortest path           in-memory data
+```
+- **Layers behind interfaces** — the controller only knows `IRouteService` and the service only knows `IGraph`, so each layer can be tested or swapped on its own (wired with ASP.NET dependency injection).
+- **BFS** returns the route with the fewest border crossings in O(V + E).
+- **In-memory graph, on purpose** — the border data is small and fixed, so a database would only add latency. If borders became editable, the graph would move to Azure SQL or Cosmos DB behind the same `IGraph` interface, with a cache in front.
+- **Input normalisation** — codes are trimmed and upper-cased, so `pan` and ` PAN ` both work.
 
-CI/CD ready
+## Tests
+xUnit tests cover known routes (PAN, BLZ), the same-country case (USA → USA) and invalid codes. GitHub Actions runs them on every push.
+```bash
+dotnet test CountryRouteApi.Tests
+```
 
-Environment-based configuration
+## Run locally
+```bash
+cd CountryRouteApi && dotnet run
+```
 
-
-*there will be a API structure graph  and BFS graph*
-
-RUN Locally:
-   dotnet run
-
-<img width="348" height="448" alt="image" src="https://github.com/user-attachments/assets/fc75770e-d162-40cd-96eb-190b0c7880b5" />
-
-
-
-
-  
- 
+## Tech stack
+C# · .NET 10 · ASP.NET Core Web API · xUnit · Azure App Service · GitHub Actions
