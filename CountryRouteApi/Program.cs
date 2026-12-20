@@ -19,7 +19,7 @@ app.MapControllers();
 
 app.MapGet("/{code}", (string code, IRouteService routeService) =>
 {
-    if (string.IsNullOrWhiteSpace(code) || code.Trim().Length != 3)
+    if (string.IsNullOrWhiteSpace(code) || code.Trim().Length != 3 || !code.Trim().All(char.IsAsciiLetter))
     {
         return Results.BadRequest(new ErrorResponse("INVALID_CODE", "code must be a 3-letter country code"));
     }

@@ -23,7 +23,7 @@ namespace CountryRouteApi.Controllers
         [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
         public IActionResult GetRoute(string code)
         {
-            if (string.IsNullOrWhiteSpace(code) || code.Trim().Length != 3)
+            if (string.IsNullOrWhiteSpace(code) || code.Trim().Length != 3 || !code.Trim().All(char.IsAsciiLetter))
             {
                 return BadRequest(new ErrorResponse("INVALID_CODE", "code must be a 3-letter country code"));
             }
